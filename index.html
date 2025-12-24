@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PhishGuard - Advanced Phishing URL Detector</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="container">
+            <div class="header-content">
+                <div class="logo-section">
+                    <svg class="logo-icon" viewBox="0 0 24 24" width="32" height="32">
+                        <path d="M12 1C6.48 1 2 5.48 2 11s4.48 10 10 10 10-4.48 10-10S17.52 1 12 1zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm3.5-9c.83 0 1.5-.67 1.5-1.5S16.33 7 15.5 7 14 7.67 14 8.5s.67 1.5 1.5 1.5zm-7 0c.83 0 1.5-.67 1.5-1.5S9.33 7 8.5 7 7 7.67 7 8.5 7.67 10 8.5 10zm3.5 6.5c2.33 0 4.31-1.46 5.11-3.5H6.89c.8 2.04 2.78 3.5 5.11 3.5z"/>
+                    </svg>
+                    <h1>PhishGuard</h1>
+                </div>
+                <button class="theme-toggle" id="themeToggle" title="Toggle dark mode">
+                    <span class="theme-icon">🌙</span>
+                </button>
+            </div>
+            <p class="tagline">Advanced Client-Side Phishing URL Detection</p>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <div class="container">
+            <!-- Input Section -->
+            <section class="input-section">
+                <div class="input-card">
+                    <h2>Analyze URL</h2>
+                    <p class="instruction">Enter or paste a URL to check for phishing indicators</p>
+                    
+                    <div class="input-wrapper">
+                        <input 
+                            type="text" 
+                            id="urlInput" 
+                            class="url-input" 
+                            placeholder="https://example.com or http://192.168.1.1"
+                            autocomplete="off"
+                        >
+                        <button class="analyze-btn" id="analyzeBtn">Analyze</button>
+                    </div>
+                    
+                    <div class="quick-test">
+                        <p>Quick test:</p>
+                        <button class="quick-test-btn" data-url="https://secure-paypal.com-phish.tk">Test Phishing</button>
+                        <button class="quick-test-btn" data-url="https://www.google.com">Test Legitimate</button>
+                        <button class="quick-test-btn" data-url="https://bit.ly/abc123xyz">Test Shortener</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Results Section -->
+            <section class="results-section" id="resultsSection" style="display: none;">
+                <div class="results-card">
+                    <!-- Verdict Badge -->
+                    <div class="verdict-container">
+                        <div class="verdict-badge" id="verdictBadge">
+                            <span class="verdict-icon">⚠️</span>
+                            <span class="verdict-text">Analyzing...</span>
+                        </div>
+                    </div>
+
+                    <!-- Risk Score -->
+                    <div class="score-section">
+                        <div class="score-header">
+                            <h3>Risk Score</h3>
+                            <span class="score-percentage" id="scorePercentage">0%</span>
+                        </div>
+                        <div class="score-bar">
+                            <div class="score-fill" id="scoreFill" style="width: 0%"></div>
+                        </div>
+                        <div class="score-labels">
+                            <span>Low</span>
+                            <span>Medium</span>
+                            <span>High</span>
+                        </div>
+                    </div>
+
+                    <!-- Analyzed URL -->
+                    <div class="url-display">
+                        <h4>Analyzed URL</h4>
+                        <div class="url-box" id="urlBox"></div>
+                    </div>
+
+                    <!-- Risk Indicators -->
+                    <div class="indicators-section">
+                        <h3>Detected Risk Indicators</h3>
+                        <div class="indicators-list" id="indicatorsList">
+                            <!-- Indicators will be populated here -->
+                        </div>
+                    </div>
+
+                    <!-- URL Details -->
+                    <div class="details-section">
+                        <h3>URL Details</h3>
+                        <div class="details-grid" id="detailsGrid">
+                            <!-- Details will be populated here -->
+                        </div>
+                    </div>
+
+                    <!-- OWASP Explanations -->
+                    <div class="owasp-section">
+                        <h3>Security Insights (OWASP-Aligned)</h3>
+                        <div class="owasp-content" id="owaspContent">
+                            <!-- OWASP insights will be populated here -->
+                        </div>
+                    </div>
+
+                    <!-- Actions -->
+                    <div class="actions-section">
+                        <button class="export-btn" id="exportBtn">📥 Export as JSON</button>
+                        <button class="reset-btn" id="resetBtn">Clear Results</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Information Section -->
+            <section class="info-section">
+                <div class="info-card">
+                    <h3>How PhishGuard Works</h3>
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <div class="info-icon">🔍</div>
+                            <h4>Pattern Analysis</h4>
+                            <p>Detects suspicious URL patterns, character combinations, and structural anomalies</p>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-icon">⚡</div>
+                            <h4>Real-Time Detection</h4>
+                            <p>Instant analysis without server requests - runs entirely in your browser</p>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-icon">🛡️</div>
+                            <h4>Security Scoring</h4>
+                            <p>Weighted risk scoring system evaluates multiple phishing indicators simultaneously</p>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-icon">🔒</div>
+                            <h4>Privacy First</h4>
+                            <p>No data transmission - all analysis happens locally on your device</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="info-card">
+                    <h3>Detection Indicators</h3>
+                    <div class="detection-list">
+                        <div class="detection-item">
+                            <span class="detection-label">URL Length</span>
+                            <span class="detection-desc">Excessive length (>75 chars) often indicates obfuscation</span>
+                        </div>
+                        <div class="detection-item">
+                            <span class="detection-label">IP Address</span>
+                            <span class="detection-desc">Using IP instead of domain name is a common phishing tactic</span>
+                        </div>
+                        <div class="detection-item">
+                            <span class="detection-label">Subdomains</span>
+                            <span class="detection-desc">Excessive subdomains (5+) used to obscure malicious intent</span>
+                        </div>
+                        <div class="detection-item">
+                            <span class="detection-label">URL Shorteners</span>
+                            <span class="detection-desc">Shortened URLs hide the true destination</span>
+                        </div>
+                        <div class="detection-item">
+                            <span class="detection-label">Special Characters</span>
+                            <span class="detection-desc">@ and multiple dots used to confuse users about actual domain</span>
+                        </div>
+                        <div class="detection-item">
+                            <span class="detection-label">Suspicious TLDs</span>
+                            <span class="detection-desc">New or unusual Top-Level Domains may indicate phishing</span>
+                        </div>
+                        <div class="detection-item">
+                            <span class="detection-label">HTTPS Status</span>
+                            <span class="detection-desc">Proper HTTPS implementation is expected for legitimate sites</span>
+                        </div>
+                        <div class="detection-item">
+                            <span class="detection-label">Domain Reputation</span>
+                            <span class="detection-desc">Simulated check against known phishing domains</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2025 PhishGuard - Application Security Tool | Client-Side Analysis Only</p>
+            <p class="security-notice">⚠️ This tool provides heuristic-based detection. Always verify suspicious URLs with official sources before taking action.</p>
+        </div>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>
+
+
+
+    <!-- High risk phishing Url
+http://192.168.1.100/bank/login
+http://10.0.0.1:8080/paypal-verify
+http://172.16.0.1/amazon-account
+http://secure-bank@192.168.0.1/login
+
+https://secure-paypal.tk
+https://paypal-verify.ml
+https://amazon-login.ga
+https://microsoft-account.cf
+https://apple-id-verify.tk
+https://gmail-security-alert.ml
+https://bank-security.ga
+https://update-windows.tk
+
+homograph attacks
+
+https://paypa1.com
+https://amaz0n.com
+https://micr0soft.com
+https://googl3.com
+https://app1e.com
+https://g00gle.com
+
+
+url Shorteners
+
+https://bit.ly/secure-paypal-verify
+https://tinyurl.com/amazonlogin123
+https://goo.gl/paypalupdate
+https://ow.ly/banking-secure
+https://short.link/verify-account
+https://buff.ly/accountsecurity
+
+
+Excessive Subdomains
+
+https://secure.verify.account.paypal.tk
+https://login.password.reset.amazon.ga.cf.ml
+https://update.security.verify.billing.bank.tk
+https://account.confirm.urgent.action.required.apple.ml
+
+
+Medium risk
+
+https://example.com/verify?account=paypal&redirect=https://paypal-verify.tk&token=abc123&user=johndoe&password=verify
+https://legitimate-looking.com/billing/update?redirect=https://bank-phishing.ga&session=xyz789&verify=true
+
+
+https://pay-pal-verify.com
+https://ama-zon-login.tk
+https://micro-soft-account.ml
+https://apple-id-sec-verify.ga
+
+
+ -->
