@@ -4,9 +4,9 @@
  * No backend required - 100% browser-based security analysis
  */
 
-// ============================================
+// 
 // INITIALIZATION
-// ============================================
+// 
 
 document.addEventListener('DOMContentLoaded', initializeApp);
 
@@ -16,9 +16,9 @@ function initializeApp() {
     initializeResultsState();
 }
 
-// ============================================
+// 
 // EVENT LISTENERS
-// ============================================
+//  
 
 function setupEventListeners() {
     const analyzeBtn = document.getElementById('analyzeBtn');
@@ -38,7 +38,7 @@ function setupEventListeners() {
     resetBtn.addEventListener('click', resetResults);
     exportBtn.addEventListener('click', exportResults);
 
-    // Theme toggle
+    // Theme toggle 
     themeToggle.addEventListener('click', toggleTheme);
 
     // Quick test buttons
@@ -51,9 +51,9 @@ function setupEventListeners() {
     });
 }
 
-// ============================================
+// 
 // CORE ANALYSIS FUNCTION
-// ============================================
+// 
 
 function handleAnalyze() {
     const urlInput = document.getElementById('urlInput');
@@ -96,15 +96,20 @@ function analyzeURL(userInput) {
         timestamp: new Date().toISOString()
     };
 
-    // Run all detection checks
+    // Run all detection checks in priority order
+    checkIPAddress(analysis);                    // High priority
+    checkSpecialCharacters(analysis);            // High priority
+    checkDomainReputation(analysis);             // High priority
+    checkHomoglyphAttacks(analysis);             // High priority
+    checkBrandImpersonation(analysis);           // High priority
     checkURLLength(analysis);
-    checkIPAddress(analysis);
     checkSubdomains(analysis);
     checkURLShorteners(analysis);
-    checkSpecialCharacters(analysis);
     checkSuspiciousTLDs(analysis);
     checkHTTPSStatus(analysis);
-    checkDomainReputation(analysis);
+    checkSuspiciousKeywords(analysis);
+    checkEncodingEvasion(analysis);
+    checkSimilarityToPopularDomains(analysis);
 
     // Calculate final risk score
     calculateRiskScore(analysis);
@@ -112,9 +117,9 @@ function analyzeURL(userInput) {
     return analysis;
 }
 
-// ============================================
+//
 // URL NORMALIZATION & PARSING
-// ============================================
+//
 
 function normalizeURL(input) {
     let url = input.trim();
@@ -149,9 +154,9 @@ function extractURLDetails(urlObj) {
     return details;
 }
 
-// ============================================
+//
 // DETECTION CHECKS - Each check adds indicators & risk score
-// ============================================
+//
 
 /**
  * Check 1: URL Length Analysis
@@ -415,37 +420,264 @@ function checkDomainReputation(analysis) {
     }
 }
 
-// ============================================
+/**
+ * Check 9: Homoglyph Attack Detection
+ * Detects visually similar character replacements
+ */
+function checkHomoglyphAttacks(analysis) {
+    const hostname = analysis.parsedURL.hostname.toLowerCase();
+    
+    // Homoglyph patterns with similar looking characters
+    const homoglyphPatterns = [
+        { pattern: /[0O][0O]/, char: '0/O', weight: 25 },
+        { pattern: /[1l|][1l|]/, char: '1/l/|', weight: 20 },
+        { pattern: /[5S]/, char: '5/S', weight: 15 },
+        { pattern: /[8B]/, char: '8/B', weight: 15 },
+        { pattern: /rn(?!et)/, char: 'rn/m', weight: 18 }
+    ];
+    
+    for (let hg of homoglyphPatterns) {
+        if (hg.pattern.test(hostname)) {
+            analysis.indicators.push({
+                name: 'Homoglyph Character Attack',
+                severity: 'high',
+                weight: hg.weight,
+                description: `Domain uses potentially confusing character combinations (${hg.char})`,
+                owasp: 'Homoglyphs use visually identical or very similar characters to impersonate legitimate domains'
+            });
+            break;
+        }
+    }
+}
+
+/**
+ * Check 10: Brand Impersonation Detection
+ * Detects common brand spoofing patterns
+ */
+function checkBrandImpersonation(analysis) {
+    const hostname = analysis.parsedURL.hostname.toLowerCase();
+    const fullURL = analysis.details.fullURL.toLowerCase();
+    
+    // Popular brands that are frequently impersonated
+    const brandPatterns = [
+        { brand: 'PayPal', patterns: [/pay.?pal/, /paypa[l1]/, /paypa\./, /pay-pal/] },
+        { brand: 'Amazon', patterns: [/amaz[o0]n/, /amazon\./, /amaz-on/, /amaon/] },
+        { brand: 'Apple', patterns: [/app[l1]e/, /apple\./, /appl-e/, /apple-security/] },
+        { brand: 'Microsoft', patterns: [/micr[o0]soft/, /microsoft\./, /micro-soft/] },
+        { brand: 'Google', patterns: [/g[o0]+gle/, /google\./, /goog-le/, /googl[e3]/] },
+        { brand: 'Facebook', patterns: [/face?book/, /facebok/, /fb-account/] },
+        { brand: 'Bank', patterns: [/banking/, /secure-bank/, /bank-login/, /bankaccess/] }
+    ];
+    
+    for (let brand of brandPatterns) {
+        const isFound = brand.patterns.some(p => p.test(hostname));
+        if (isFound && !isLegitimate(hostname, brand.brand)) {
+            analysis.indicators.push({
+                name: `${brand.brand} Brand Impersonation`,
+                severity: 'high',
+                weight: 28,
+                description: `Domain mimics ${brand.brand} without being official`,
+                owasp: `Phishers frequently impersonate ${brand.brand} to steal credentials. Verify the URL carefully`
+            });
+            break;
+        }
+    }
+}
+
+/**
+ * Check legitimate domain ownership
+ */
+function isLegitimate(hostname, brand) {
+    const legitimate = {
+        'PayPal': ['paypal.com'],
+        'Amazon': ['amazon.com', 'amazon.co.uk', 'amazon.co.jp'],
+        'Apple': ['apple.com'],
+        'Microsoft': ['microsoft.com', 'live.com', 'outlook.com'],
+        'Google': ['google.com', 'gmail.com', 'accounts.google.com'],
+        'Facebook': ['facebook.com', 'fb.com'],
+        'Bank': []
+    };
+    
+    return legitimate[brand]?.some(domain => hostname.endsWith(domain)) || false;
+}
+
+/**
+ * Check 11: Suspicious Keywords Detection
+ * Detects common phishing keywords and phrases
+ */
+function checkSuspiciousKeywords(analysis) {
+    const fullURL = analysis.details.fullURL.toLowerCase();
+    const hostname = analysis.parsedURL.hostname.toLowerCase();
+    
+    const suspiciousKeywords = [
+        { word: 'verify', weight: 12 },
+        { word: 'confirm', weight: 12 },
+        { word: 'update', weight: 14 },
+        { word: 'secure', weight: 10 },
+        { word: 'signin', weight: 13 },
+        { word: 'login', weight: 13 },
+        { word: 'account', weight: 11 },
+        { word: 'password', weight: 16 },
+        { word: 'urgent', weight: 14 },
+        { word: 'action', weight: 12 },
+        { word: 'click', weight: 10 },
+        { word: 'suspended', weight: 15 },
+        { word: 'alert', weight: 12 }
+    ];
+    
+    const foundKeywords = [];
+    for (let kw of suspiciousKeywords) {
+        if (fullURL.includes(kw.word) && foundKeywords.length < 2) {
+            foundKeywords.push(kw);
+        }
+    }
+    
+    if (foundKeywords.length > 0) {
+        const totalWeight = foundKeywords.reduce((sum, kw) => sum + kw.weight, 0) / 2;
+        analysis.indicators.push({
+            name: 'Suspicious Keywords in URL',
+            severity: 'medium',
+            weight: Math.min(totalWeight, 15),
+            description: `Found suspicious keywords: ${foundKeywords.map(k => k.word).join(', ')}`,
+            owasp: 'Phishing URLs often contain action words to create urgency and pressure users to act quickly'
+        });
+    }
+}
+
+/**
+ * Check 12: URL Encoding Evasion Techniques
+ * Detects encoding used to bypass filters
+ */
+function checkEncodingEvasion(analysis) {
+    const fullURL = analysis.details.fullURL;
+    const hostname = analysis.parsedURL.hostname;
+    
+    // Check for hex encoding (%xx)
+    if (/%[0-9A-Fa-f]{2}/.test(fullURL)) {
+        analysis.indicators.push({
+            name: 'URL Encoding Detected',
+            severity: 'medium',
+            weight: 14,
+            description: 'URL contains hex-encoded characters',
+            owasp: 'Attackers use URL encoding to evade filters and obscure malicious URLs'
+        });
+    }
+    
+    // Check for double encoding
+    if (/%25[0-9A-Fa-f]{2}/.test(fullURL)) {
+        analysis.indicators.push({
+            name: 'Double URL Encoding Detected',
+            severity: 'high',
+            weight: 22,
+            description: 'URL contains double-encoded characters (highly suspicious)',
+            owasp: 'Double encoding is a sophisticated obfuscation technique used to bypass security filters'
+        });
+    }
+    
+    // Check for punycode encoding (IDN)
+    if (/xn--/.test(hostname)) {
+        analysis.indicators.push({
+            name: 'Punycode/IDN Encoding',
+            severity: 'medium',
+            weight: 16,
+            description: 'Domain uses punycode encoding which may hide non-ASCII characters',
+            owasp: 'Punycode can be used to create visually identical domains using international characters'
+        });
+    }
+}
+
+/**
+ * Check 13: Similarity to Popular Domains
+ * Detects typosquatting and domain spoofing
+ */
+function checkSimilarityToPopularDomains(analysis) {
+    const hostname = analysis.parsedURL.hostname.toLowerCase();
+    
+    // Popular legitimate domains
+    const popularDomains = [
+        'google.com', 'facebook.com', 'amazon.com', 'paypal.com',
+        'microsoft.com', 'apple.com', 'gmail.com', 'yahoo.com',
+        'ebay.com', 'twitter.com', 'linkedin.com', 'instagram.com'
+    ];
+    
+    for (let domain of popularDomains) {
+        const similarity = calculateSimilarity(hostname, domain);
+        
+        // If very similar (80%+) but not identical, it's suspicious
+        if (similarity > 0.80 && similarity < 1.0 && !isLegitimate(hostname, domain.split('.')[0])) {
+            analysis.indicators.push({
+                name: 'Typosquatting/Domain Spoofing',
+                severity: 'high',
+                weight: 26,
+                description: `Domain is highly similar to ${domain}`,
+                owasp: 'Typosquatting domains mimic legitimate ones to catch users who mistype URLs'
+            });
+            break;
+        }
+    }
+}
+
+/**
+ * Calculate string similarity using Levenshtein distance
+ */
+function calculateSimilarity(str1, str2) {
+    const longer = str1.length > str2.length ? str1 : str2;
+    const shorter = str1.length > str2.length ? str2 : str1;
+    
+    if (longer.length === 0) return 1.0;
+    
+    const editDistance = getEditDistance(longer, shorter);
+    return (longer.length - editDistance) / longer.length;
+}
+
+/**
+ * Calculate edit distance (Levenshtein)
+ */
+function getEditDistance(s1, s2) {
+    const costs = [];
+    for (let i = 0; i <= s1.length; i++) {
+        let lastValue = i;
+        for (let j = 0; j <= s2.length; j++) {
+            if (i === 0) {
+                costs[j] = j;
+            } else if (j > 0) {
+                let newValue = costs[j - 1];
+                if (s1.charAt(i - 1) !== s2.charAt(j - 1)) {
+                    newValue = Math.min(Math.min(newValue, lastValue), costs[j]) + 1;
+                }
+                costs[j - 1] = lastValue;
+                lastValue = newValue;
+            }
+        }
+        if (i > 0) costs[s2.length] = lastValue;
+    }
+    return costs[s2.length];
+}
+
+// 
 // RISK SCORING SYSTEM
-// ============================================
+// 
 
 function calculateRiskScore(analysis) {
     // Sum all indicator weights
     const totalWeight = analysis.indicators.reduce((sum, ind) => sum + ind.weight, 0);
 
-    // Normalize to 0-100 scale
-    // Max possible weight is capped at 160 (scaled to 100%)
-    const maxPossibleWeight = 160;
+    // Normalize to 0-100 scale with better thresholds
+    // Max possible weight is capped at 200 (scaled to 100%)
+    const maxPossibleWeight = 200;
     analysis.riskScore = Math.min(100, Math.round((totalWeight / maxPossibleWeight) * 100));
 
-    // Determine verdict
-    if (analysis.riskScore < 5) {
+    // Improved verdict thresholds
+    if (analysis.riskScore < 20) {
         analysis.verdict = 'Safe';
         analysis.verdictClass = 'safe';
         analysis.verdictEmoji = '✅';
         
-
-
-
-
-
-
-
-
-    } else if (analysis.riskScore < 90) {
+    } else if (analysis.riskScore < 60) {
         analysis.verdict = 'Suspicious';
         analysis.verdictClass = 'warning';
         analysis.verdictEmoji = '⚠️';
+
     } else {
         analysis.verdict = 'Likely Phishing';
         analysis.verdictClass = 'danger';
@@ -453,9 +685,9 @@ function calculateRiskScore(analysis) {
     }
 }
 
-// ============================================
+//
 // UI RENDERING FUNCTIONS
-// ============================================
+//
 
 function showLoadingState() {
     const resultsSection = document.getElementById('resultsSection');
@@ -581,9 +813,9 @@ function displayError(message) {
     document.getElementById('resultsSection').style.display = 'none';
 }
 
-// ============================================
+//
 // UTILITY FUNCTIONS
-// ============================================
+//
 
 function escapeHTML(text) {
     const div = document.createElement('div');
@@ -641,9 +873,9 @@ function exportResults() {
     URL.revokeObjectURL(url);
 }
 
-// ============================================
+//
 // THEME MANAGEMENT
-// ============================================
+//
 
 function toggleTheme() {
     document.body.classList.toggle('dark-mode');
@@ -669,9 +901,9 @@ function updateThemeIcon() {
     themeToggle.innerHTML = isDark ? '☀️' : '🌙';
 }
 
-// ============================================
+//
 // SESSION MANAGEMENT
-// ============================================
+//
 
 function storeLastAnalysis(analysis) {
     try {
@@ -693,9 +925,9 @@ function initializeResultsState() {
     resultsSection.style.display = 'none';
 }
 
-// ============================================
+//
 // PERFORMANCE OPTIMIZATION
-// ============================================
+//
 
 // Debounce function for input validation (optional feature)
 function debounce(func, wait) {
@@ -710,10 +942,10 @@ function debounce(func, wait) {
     };
 }
 
-// ============================================
+//
 // SERVICE WORKER REGISTRATION (Optional)
 // Enables offline functionality
-// ============================================
+//
 
 if ('serviceWorker' in navigator) {
     // Service worker registration would go here

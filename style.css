@@ -1,7 +1,7 @@
-/* ============================================
+/*
    PHISHGUARD - Phishing URL Detector
    Professional Cybersecurity UI/UX Design
-   ============================================ */
+ */
 
 /* Root Variables */
 :root {
@@ -82,9 +82,9 @@ body {
     padding: 0 var(--spacing-md);
 }
 
-/* ============================================
+/*
    HEADER & NAVIGATION
-   ============================================ */
+ */
 
 .header {
     background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
@@ -163,9 +163,9 @@ body.dark-mode .header {
     transform: scale(0.95);
 }
 
-/* ============================================
+/*
    MAIN CONTENT
-   ============================================ */
+ */
 
 .main-content {
     padding: var(--spacing-xl) 0;
@@ -289,9 +289,9 @@ body.dark-mode .header {
     color: white;
 }
 
-/* ============================================
+/* 
    RESULTS SECTION
-   ============================================ */
+    */
 
 .results-section {
     margin-bottom: var(--spacing-xl);
@@ -703,9 +703,9 @@ body.dark-mode .header {
     color: var(--text-secondary);
 }
 
-/* ============================================
+/* 
    FOOTER
-   ============================================ */
+    */
 
 .footer {
     background: var(--bg-secondary);
@@ -726,9 +726,9 @@ body.dark-mode .header {
     font-weight: 500;
 }
 
-/* ============================================
+/* 
    LOADING ANIMATION
-   ============================================ */
+    */
 
 .analyzing {
     animation: analyzing 1.5s ease-in-out infinite;
@@ -743,9 +743,9 @@ body.dark-mode .header {
     }
 }
 
-/* ============================================
+/*
    RESPONSIVE DESIGN
-   ============================================ */
+ */
 
 @media (max-width: 768px) {
     .container {
@@ -845,9 +845,9 @@ body.dark-mode .header {
     }
 }
 
-/* ============================================
+/*
    PRINT STYLES
-   ============================================ */
+    */
 
 @media print {
     .header,
